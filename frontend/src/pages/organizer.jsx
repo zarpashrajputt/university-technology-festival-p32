@@ -52,7 +52,7 @@ const emptyForm = {
   closingAt: '',
 };
 
-function EventForm({ initial, editing, onSubmit, onCancel, busy }) {
+function EventForm({ initial, editing, locked = false, onSubmit, onCancel, busy }) {
   const [form, setForm] = useState(initial);
 
   function update(key, value) {
@@ -93,7 +93,7 @@ function EventForm({ initial, editing, onSubmit, onCancel, busy }) {
         </div>
         <div className="field">
           <label htmlFor="format">Format</label>
-          <select id="format" value={form.format} onChange={(e) => update('format', e.target.value)}>
+          <select id="format" disabled={locked} value={form.format} onChange={(e) => update('format', e.target.value)}>
             <option value="Workshop">Workshop</option>
             <option value="Competition">Competition</option>
           </select>
@@ -102,6 +102,7 @@ function EventForm({ initial, editing, onSubmit, onCancel, busy }) {
           <label htmlFor="capacity">Capacity</label>
           <input
             id="capacity"
+            disabled={locked}
             type="number"
             min="1"
             max="22"
@@ -115,6 +116,7 @@ function EventForm({ initial, editing, onSubmit, onCancel, busy }) {
           <label htmlFor="fee">Fee (PKR)</label>
           <input
             id="fee"
+            disabled={locked}
             type="number"
             min="0"
             max="6500"
@@ -128,6 +130,7 @@ function EventForm({ initial, editing, onSubmit, onCancel, busy }) {
           <label htmlFor="openingAt">Opening time (PKT)</label>
           <input
             id="openingAt"
+            disabled={locked}
             type="datetime-local"
             required
             value={form.openingAt}
@@ -138,6 +141,7 @@ function EventForm({ initial, editing, onSubmit, onCancel, busy }) {
           <label htmlFor="closingAt">Closing time (PKT)</label>
           <input
             id="closingAt"
+            disabled={locked}
             type="datetime-local"
             required
             value={form.closingAt}
@@ -145,6 +149,11 @@ function EventForm({ initial, editing, onSubmit, onCancel, busy }) {
           />
         </div>
       </div>
+      {locked && (
+        <p className="muted">
+          This published event has opened, so only Title and Description can be changed.
+        </p>
+      )}
       <div className="field">
         <label htmlFor="description">Description</label>
         <textarea
@@ -310,6 +319,7 @@ export function ManageEventsPage() {
                 closingAt: pktToInputValue(event.closingAtPKT),
               }}
               editing
+              locked={event.publicationStatus === 'Published' && event.state !== 'Upcoming'}
               busy={busy}
               onCancel={() => setEditingCode(null)}
               onSubmit={(payload) =>
