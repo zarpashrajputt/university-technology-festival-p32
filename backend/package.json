@@ -7,9 +7,10 @@
     "express": "^5.1.0",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.17.0"
+    "mongoose": "^8.17.0",
+    "serverless-http": "^4.0.0"
   },
-  "description": "University Technology Festival (profile P32) API \u2014 Node, Express, MongoDB/Mongoose, JWT, bcrypt",
+  "description": "University Technology Festival (profile P32) API — Node, Express, MongoDB/Mongoose, JWT, bcrypt",
   "engines": {
     "node": ">=20"
   },
