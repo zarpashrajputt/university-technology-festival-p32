@@ -197,3 +197,13 @@ body{background:linear-gradient(160deg,#eef1fa,#e6f4f6)}
 .topbar .brand{color:#fff !important}
 .tagline{font-size:1.05rem;font-weight:600;letter-spacing:.04em;margin:.25rem 0 .75rem}
 .hero .details dt{color:#bfdbfe}
+
+/* Blueprint UI polish */
+body{font-family:Inter,Poppins,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.form-card{margin-left:auto;margin-right:auto}
+.hero .details dd{color:#fff}
+.event-card{display:flex;flex-direction:column;height:100%}
+.grid{align-items:stretch}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.details{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+@media(max-width:640px){body{overflow-x:hidden}.grid{grid-template-columns:1fr}}

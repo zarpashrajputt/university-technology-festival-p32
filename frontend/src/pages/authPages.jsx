@@ -12,6 +12,7 @@ export function SignInPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -48,13 +49,16 @@ export function SignInPage() {
           <label htmlFor="password">Password</label>
           <input
             id="password"
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
+        <button type="button" className="button button-secondary button-small" onClick={() => setShowPassword((v) => !v)}>
+          {showPassword ? 'Hide password' : 'Show password'}
+        </button>
         <button type="submit" className="button" disabled={busy}>
           Sign In
         </button>
