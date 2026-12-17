@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { CountsGrid, ErrorBox, StateBadge, SuccessBox, pktToInputValue } from '../components';
 
@@ -30,11 +30,19 @@ export function OrganizerDashboardPage() {
           </dl>
           <h2>Your events by state</h2>
           <CountsGrid counts={data.counts} />
-          <p>
-            <Link className="button" to="/organizer/events">
-              Manage Events
-            </Link>
-          </p>
+          <h2>Recent events</h2>
+          {data.recentEvents?.length ? (
+            <div className="table-wrap"><table>
+              <thead><tr><th>Code</th><th>Title</th><th>Format</th><th>State</th></tr></thead>
+              <tbody>{data.recentEvents.map((e) => (
+                <tr key={e.code}><td>{e.code}</td><td><Link to={`/events/${e.code}`}>{e.title}</Link></td><td>{e.format}</td><td><StateBadge state={e.state} /></td></tr>
+              ))}</tbody>
+            </table></div>
+          ) : <p className="muted">No events yet.</p>}
+          <div className="actions">
+            <Link className="button" to="/organizer/events">Manage Events</Link>
+            <Link className="button button-secondary" to="/organizer/events?create=1">Create Event</Link>
+          </div>
         </section>
       )}
     </>
@@ -181,7 +189,8 @@ export function ManageEventsPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
-  const [showCreate, setShowCreate] = useState(false);
+  const [searchParams] = useSearchParams();
+  const [showCreate, setShowCreate] = useState(searchParams.get('create') === '1');
   const [editingCode, setEditingCode] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -270,6 +279,25 @@ export function ManageEventsPage() {
         <p className="card empty-state">No events found. Create your first event above.</p>
       )}
 
+      {data && data.events.length > 0 && (
+        <section className="card table-wrap">
+          <table>
+            <thead><tr><th>Code</th><th>Title</th><th>Format</th><th>State</th><th>Actions</th></tr></thead>
+            <tbody>{data.events.map((e) => (
+              <tr key={e.code}><td>{e.code}</td><td>{e.title}</td><td>{e.format}</td><td><StateBadge state={e.state} /></td>
+              <td><div className="row-actions">
+                <button type="button" className="button button-secondary button-small" onClick={() => { setEditingCode(e.code); setShowCreate(false); }}>Edit</button>
+                {e.publicationStatus === 'Draft' ? (
+                  <button type="button" className="button button-small" disabled={busy || (data.festival.clock && new Date(e.openingAt) <= new Date(data.festival.clock))} title={data.festival.clock && new Date(e.openingAt) <= new Date(data.festival.clock) ? 'Opening time has passed, so this event can no longer be published.' : ''} onClick={() => run(() => api(`/api/organizer/events/${e.code}/publish`, { method: 'POST' }), `Event ${e.code} published.`)}>Publish</button>
+                ) : (
+                  <button type="button" className="button button-secondary button-small" disabled={busy} onClick={() => run(() => api(`/api/organizer/events/${e.code}/unpublish`, { method: 'POST' }), `Event ${e.code} unpublished.`)}>Unpublish</button>
+                )}
+              </div></td></tr>
+            ))}</tbody>
+          </table>
+        </section>
+      )}
+
       {data?.events.map((event) => (
         <section className="card" key={event.code}>
           <div className="event-card-head">
@@ -349,7 +377,8 @@ export function ManageEventsPage() {
                 <button
                   type="button"
                   className="button button-small"
-                  disabled={busy}
+                  disabled={busy || (data.festival.clock && new Date(event.openingAt) <= new Date(data.festival.clock))}
+                  title={data.festival.clock && new Date(event.openingAt) <= new Date(data.festival.clock) ? 'Opening time has passed, so this event can no longer be published.' : ''}
                   onClick={() =>
                     run(
                       () => api(`/api/organizer/events/${event.code}/publish`, { method: 'POST' }),

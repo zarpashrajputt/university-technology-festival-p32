@@ -26,6 +26,7 @@ router.get(
       clock: festival.clock.toISOString(),
       clockPKT: serializeFestival(festival).clockPKT,
       counts: countByState(ownEvents, festival.clock),
+      recentEvents: ownEvents.slice(-5).reverse().map((event) => serializeEvent(event, festival)),
     });
   })
 );
