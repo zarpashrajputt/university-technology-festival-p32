@@ -178,25 +178,18 @@ th, td { text-align: left; padding: 0.55rem 0.5rem; border-bottom: 1px solid var
   .actions .button { flex: 1; text-align: center; }
 }
 
-/* Attractive unique theme: deep violet + coral + teal */
-:root{--bg:#17112e;--surface:#241b45;--text:#f5f1ff;--muted:#c9bfe8;--border:#463a75;--accent:#ff6b4a;--accent-dark:#e04e2e;--danger-bg:#4a1d2b;--danger-text:#ffb3c1;--success-bg:#123f36;--success-text:#8ef0d2}
-body{background:radial-gradient(1000px 500px at 15% -5%,#5b2ee5 0,transparent 60%),radial-gradient(900px 500px at 90% 0,#0e7c86 0,transparent 55%),linear-gradient(160deg,#17112e,#1d1440 55%,#120d28)}
-.topbar{background:rgba(29,20,64,.92);backdrop-filter:blur(8px);border-bottom:2px solid #ff6b4a}
-.brand{color:#fff}.profile-badge{background:linear-gradient(90deg,#ff6b4a,#ffb347);color:#2a1200}
-.menu a{color:#d9d0ff}.menu a:hover{color:#ffb347}
-.card{background:linear-gradient(160deg,#2a2052,#211842);border:1px solid #4a3d82;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.hero{background:linear-gradient(120deg,#5b2ee5,#8b2fc9 45%,#ff6b4a);color:#fff;border:none}
-.hero .muted,.hero p{color:#ffe9e2}
-.button{background:linear-gradient(90deg,#ff6b4a,#ff8f47);border:none;color:#fff;box-shadow:0 6px 18px rgba(255,107,74,.4)}
-.button:hover{background:linear-gradient(90deg,#ff8f47,#ffb347);color:#fff}
-.button-secondary{background:transparent;color:#ffb347;border:2px solid #ffb347;box-shadow:none}
-.button-secondary:hover{background:rgba(255,179,71,.15);color:#ffd08a}
-.button-danger{background:#e5484d}
-.event-code{color:#ffb347}
-.badge-open{background:#0e5c4a;color:#8ef0d2}.badge-upcoming{background:#2e3a8c;color:#bcd0ff}.badge-closed{background:#3a3358;color:#c9bfe8}.badge-draft{background:#7a4a12;color:#ffd08a}
-input,select,textarea{background:#1a1338;border-color:#4a3d82;color:#f5f1ff}
-input:disabled{background:#241b45}
-.count-card{background:linear-gradient(160deg,#2a2052,#211842);border:1px solid #4a3d82}
-.count-value{background:linear-gradient(90deg,#ffb347,#ff6b4a);-webkit-background-clip:text;background-clip:text;color:transparent}
-a{color:#ffb347}a:hover{color:#ffd08a}
-.footer{color:#a99ad6}
+/* Attractive decent theme: soft indigo + teal on light */
+:root{--bg:#eef1fa;--surface:#ffffff;--text:#1c2440;--muted:#5a6785;--border:#d5dcf2;--accent:#4f46e5;--accent-dark:#3730a3}
+body{background:linear-gradient(160deg,#eef1fa,#e6f4f6)}
+.topbar{background:linear-gradient(90deg,#312e81,#155e75);border-bottom:none}
+.brand{color:#fff}.profile-badge{background:#f59e0b;color:#3a2400}
+.menu a{color:#e0e7ff}.menu a:hover{color:#fbbf24}.identity{color:#c7d2fe}
+.card{box-shadow:0 6px 20px rgba(49,46,129,.08)}
+.hero{background:linear-gradient(120deg,#312e81,#155e75);color:#fff;border:none}
+.hero .muted,.hero p{color:#dbeafe}
+.button{background:#4f46e5;border-color:#4f46e5}
+.button:hover{background:#3730a3}
+.button-secondary{background:#fff;color:#4f46e5;border-color:#c7d2fe}
+.button-secondary:hover{background:#eef2ff;color:#3730a3}
+.event-code{color:#0e7490}
+.count-value{color:#4f46e5}
