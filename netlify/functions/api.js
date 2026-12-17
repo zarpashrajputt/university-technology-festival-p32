@@ -2,7 +2,7 @@
 
 // Netlify serverless entry point: same Express app as backend/src/server.js,
 // with database connection (and first-run seed) initialized once per instance.
-const serverless = require('../../backend/node_modules/serverless-http');
+const serverless = require('serverless-http');
 const { assertServerConfig } = require('../../backend/src/config');
 const { connectDb } = require('../../backend/src/db');
 const { seedIfEmpty } = require('../../backend/src/seed');
