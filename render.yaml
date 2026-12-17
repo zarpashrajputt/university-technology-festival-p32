@@ -1,0 +1,26 @@
+# Render Blueprint for the backend API.
+# Create via Render Dashboard -> New -> Blueprint, or create the Web Service
+# manually with Root Directory = backend (see docs/DEPLOYMENT.md).
+services:
+  - type: web
+    name: university-technology-festival-p32-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # Set to the deployed frontend origin after Vercel/Netlify deploy,
+      # e.g. https://university-technology-festival-p32.vercel.app
+      - key: CLIENT_ORIGIN
+        sync: false

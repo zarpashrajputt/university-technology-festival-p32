@@ -1,0 +1,373 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../api';
+import { CountsGrid, ErrorBox, StateBadge, SuccessBox, pktToInputValue } from '../components';
+
+/* View 8 — Organizer Dashboard */
+export function OrganizerDashboardPage() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    api('/api/organizer/dashboard').then(setData).catch(setError);
+  }, []);
+
+  return (
+    <>
+      <h1>Organizer Dashboard</h1>
+      <ErrorBox error={error} />
+      {data && (
+        <section className="card">
+          <dl className="details">
+            <div>
+              <dt>Festival</dt>
+              <dd>{data.festival.title}</dd>
+            </div>
+            <div>
+              <dt>Festival clock</dt>
+              <dd>{data.clockPKT}</dd>
+            </div>
+          </dl>
+          <h2>Your events by state</h2>
+          <CountsGrid counts={data.counts} />
+          <p>
+            <Link className="button" to="/organizer/events">
+              Manage Events
+            </Link>
+          </p>
+        </section>
+      )}
+    </>
+  );
+}
+
+const emptyForm = {
+  code: '',
+  title: '',
+  description: '',
+  format: 'Workshop',
+  capacity: 10,
+  fee: 0,
+  openingAt: '',
+  closingAt: '',
+};
+
+function EventForm({ initial, editing, onSubmit, onCancel, busy }) {
+  const [form, setForm] = useState(initial);
+
+  function update(key, value) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    onSubmit({
+      ...form,
+      capacity: Number(form.capacity),
+      fee: Number(form.fee),
+    });
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <div className="form-grid">
+        <div className="field">
+          <label htmlFor="code">Code</label>
+          <input
+            id="code"
+            required
+            disabled={editing}
+            placeholder="TECH101"
+            value={form.code}
+            onChange={(e) => update('code', e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="title">Title</label>
+          <input
+            id="title"
+            required
+            value={form.title}
+            onChange={(e) => update('title', e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="format">Format</label>
+          <select id="format" value={form.format} onChange={(e) => update('format', e.target.value)}>
+            <option value="Workshop">Workshop</option>
+            <option value="Competition">Competition</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="capacity">Capacity</label>
+          <input
+            id="capacity"
+            type="number"
+            min="1"
+            max="22"
+            step="1"
+            required
+            value={form.capacity}
+            onChange={(e) => update('capacity', e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="fee">Fee (PKR)</label>
+          <input
+            id="fee"
+            type="number"
+            min="0"
+            max="6500"
+            step="1"
+            required
+            value={form.fee}
+            onChange={(e) => update('fee', e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="openingAt">Opening time (PKT)</label>
+          <input
+            id="openingAt"
+            type="datetime-local"
+            required
+            value={form.openingAt}
+            onChange={(e) => update('openingAt', e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="closingAt">Closing time (PKT)</label>
+          <input
+            id="closingAt"
+            type="datetime-local"
+            required
+            value={form.closingAt}
+            onChange={(e) => update('closingAt', e.target.value)}
+          />
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor="description">Description</label>
+        <textarea
+          id="description"
+          required
+          value={form.description}
+          onChange={(e) => update('description', e.target.value)}
+        />
+      </div>
+      <div className="actions">
+        <button type="submit" className="button" disabled={busy}>
+          {editing ? 'Save' : 'Create Event'}
+        </button>
+        <button type="button" className="button button-secondary" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/* View 9 — Manage Events */
+export function ManageEventsPage() {
+  const [search, setSearch] = useState('');
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [editingCode, setEditingCode] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async (term) => {
+    const query = term.trim() ? `?search=${encodeURIComponent(term.trim())}` : '';
+    const result = await api(`/api/organizer/events${query}`);
+    setData(result);
+  }, []);
+
+  useEffect(() => {
+    load('').catch(setError);
+  }, [load]);
+
+  async function run(action, successMessage) {
+    setError(null);
+    setSuccess(null);
+    setBusy(true);
+    try {
+      await action();
+      await load(search);
+      setSuccess(successMessage);
+      setShowCreate(false);
+      setEditingCode(null);
+    } catch (err) {
+      // Rejection reason from the backend; stored data is unchanged.
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <h1>Manage Events</h1>
+      {data && <p className="muted">Festival clock: {data.festival.clockPKT}</p>}
+      <ErrorBox error={error} />
+      <SuccessBox message={success} />
+
+      <section className="card">
+        <div className="filters">
+          <div className="field">
+            <label htmlFor="own-search">Search by title or code</label>
+            <input
+              id="own-search"
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                load(e.target.value).catch(setError);
+              }}
+            />
+          </div>
+          <div className="field">
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                setShowCreate((value) => !value);
+                setEditingCode(null);
+              }}
+            >
+              Create Event
+            </button>
+          </div>
+        </div>
+        {showCreate && (
+          <>
+            <h2>Create Event</h2>
+            <EventForm
+              initial={emptyForm}
+              editing={false}
+              busy={busy}
+              onCancel={() => setShowCreate(false)}
+              onSubmit={(payload) =>
+                run(
+                  () => api('/api/organizer/events', { method: 'POST', body: payload }),
+                  `Event ${payload.code} created as Draft.`
+                )
+              }
+            />
+          </>
+        )}
+      </section>
+
+      {data && data.events.length === 0 && (
+        <p className="card empty-state">No events found. Create your first event above.</p>
+      )}
+
+      {data?.events.map((event) => (
+        <section className="card" key={event.code}>
+          <div className="event-card-head">
+            <span className="event-code">{event.code}</span>
+            <StateBadge state={event.state} />
+          </div>
+          <h3>
+            <Link to={`/events/${event.code}`}>{event.title}</Link>
+          </h3>
+          <dl className="details">
+            <div>
+              <dt>Format</dt>
+              <dd>{event.format}</dd>
+            </div>
+            <div>
+              <dt>Fee</dt>
+              <dd>PKR {event.fee}</dd>
+            </div>
+            <div>
+              <dt>Capacity</dt>
+              <dd>{event.capacity}</dd>
+            </div>
+            <div>
+              <dt>Opening time</dt>
+              <dd>{event.openingAtPKT}</dd>
+            </div>
+            <div>
+              <dt>Closing time</dt>
+              <dd>{event.closingAtPKT}</dd>
+            </div>
+            <div>
+              <dt>Publication status</dt>
+              <dd>{event.publicationStatus}</dd>
+            </div>
+          </dl>
+
+          {editingCode === event.code ? (
+            <EventForm
+              initial={{
+                code: event.code,
+                title: event.title,
+                description: event.description,
+                format: event.format,
+                capacity: event.capacity,
+                fee: event.fee,
+                openingAt: pktToInputValue(event.openingAtPKT),
+                closingAt: pktToInputValue(event.closingAtPKT),
+              }}
+              editing
+              busy={busy}
+              onCancel={() => setEditingCode(null)}
+              onSubmit={(payload) =>
+                run(
+                  () =>
+                    api(`/api/organizer/events/${event.code}`, {
+                      method: 'PATCH',
+                      body: payload,
+                    }),
+                  `Event ${event.code} saved.`
+                )
+              }
+            />
+          ) : (
+            <div className="row-actions">
+              <button
+                type="button"
+                className="button button-secondary button-small"
+                onClick={() => {
+                  setEditingCode(event.code);
+                  setShowCreate(false);
+                }}
+              >
+                Edit
+              </button>
+              {event.publicationStatus === 'Draft' ? (
+                <button
+                  type="button"
+                  className="button button-small"
+                  disabled={busy}
+                  onClick={() =>
+                    run(
+                      () => api(`/api/organizer/events/${event.code}/publish`, { method: 'POST' }),
+                      `Event ${event.code} published.`
+                    )
+                  }
+                >
+                  Publish
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="button button-secondary button-small"
+                  disabled={busy}
+                  onClick={() =>
+                    run(
+                      () => api(`/api/organizer/events/${event.code}/unpublish`, { method: 'POST' }),
+                      `Event ${event.code} unpublished.`
+                    )
+                  }
+                >
+                  Unpublish
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+      ))}
+    </>
+  );
+}
