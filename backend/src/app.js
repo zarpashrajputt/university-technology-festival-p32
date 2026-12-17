@@ -18,18 +18,20 @@ app.disable('x-powered-by');
 // Render/Railway terminate HTTPS at their proxy; trust it for secure cookies.
 app.set('trust proxy', 1);
 app.use(helmet());
-app.use(
+app.use((req, res, next) => {
   cors({
     origin(origin, callback) {
-      // Non-browser clients (curl, health checks) send no Origin.
-      if (!origin || config.clientOrigins.includes(origin.replace(/\/$/, ''))) {
+      // Non-browser clients (curl, health checks) send no Origin. Same-origin
+      // requests (frontend and API on one Vercel domain) are always allowed.
+      const sameOrigin = origin && req.headers.host && origin.replace(/^https?:\/\//, '') === req.headers.host;
+      if (!origin || sameOrigin || config.clientOrigins.includes(origin.replace(/\/$/, ''))) {
         return callback(null, true);
       }
       return callback(new Error(`Origin ${origin} is not allowed by CORS.`));
     },
     credentials: true,
-  })
-);
+  })(req, res, next);
+});
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 

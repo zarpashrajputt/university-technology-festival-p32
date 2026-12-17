@@ -5,7 +5,9 @@ const { config } = require('./config');
 
 async function connectDb() {
   mongoose.set('strictQuery', true);
-  await mongoose.connect(config.mongoUri);
+  if (mongoose.connection.readyState !== 1) {
+    await mongoose.connect(config.mongoUri);
+  }
   return mongoose.connection;
 }
 
