@@ -6,7 +6,7 @@ bcrypt password hashing. **No secrets in the repo** — all configuration and
 seed credentials come from environment variables.
 
 - **Live:** https://university-technology-festival-p32.vercel.app
-  (Netlify single site: React frontend + serverless Express API, MongoDB Atlas)
+  (Vercel single project: React frontend + serverless Express API, MongoDB Atlas)
 - Deployment: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
   (Atlas + Render/Railway backend + Vercel/Netlify frontend, HTTPS)
 - Manual tests: [docs/MANUAL_TEST_CHECKLIST.md](docs/MANUAL_TEST_CHECKLIST.md)
