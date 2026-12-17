@@ -193,3 +193,7 @@ body{background:linear-gradient(160deg,#eef1fa,#e6f4f6)}
 .button-secondary:hover{background:#eef2ff;color:#3730a3}
 .event-code{color:#0e7490}
 .count-value{color:#4f46e5}
+
+.topbar .brand{color:#fff !important}
+.tagline{font-size:1.05rem;font-weight:600;letter-spacing:.04em;margin:.25rem 0 .75rem}
+.hero .details dt{color:#bfdbfe}

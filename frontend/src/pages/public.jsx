@@ -18,6 +18,7 @@ export function HomePage() {
     <>
       <section className="card hero">
         <h1>{data?.festival.title || 'University Technology Festival'}</h1>
+        <p className="tagline">Innovate · Participate · Excel</p>
         <ErrorBox error={error} />
         {data && (
           <>
@@ -277,9 +278,12 @@ export function EventDetailsPage() {
             <dd>{festival.clockPKT}</dd>
           </div>
         </dl>
-        <p>
-          <Link to="/events">Back to Events</Link>
-        </p>
+        <div className="actions">
+          {event.state === 'Open' && (
+            <Link className="button" to="/register">Register</Link>
+          )}
+          <Link className="button button-secondary" to="/events">Back to Events</Link>
+        </div>
       </section>
     </>
   );
