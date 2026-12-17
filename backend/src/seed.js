@@ -65,20 +65,8 @@ function accountFromEnv(prefix, defaultName, role, { required = true } = {}) {
   };
 }
 
-async function seed() {
+async function seed({ manageConnection = true } = {}) {
   const mongoUri = requiredEnv('MONGODB_URI');
-
-  const accounts = [
-    accountFromEnv('SEED_ADMIN', 'Festival Admin', 'admin'),
-    accountFromEnv('SEED_ORGANIZER1', 'Organizer One', 'organizer'),
-    accountFromEnv('SEED_ORGANIZER2', 'Organizer Two', 'organizer'),
-    accountFromEnv('SEED_JUDGE', 'Festival Judge', 'judge', { required: false }),
-  ].filter(Boolean);
-
-  const emails = accounts.map((a) => a.email);
-  if (new Set(emails).size !== emails.length) {
-    throw new Error('Seed account emails must all be different (emails are unique across roles).');
-  }
 
   const title = (process.env.SEED_FESTIVAL_TITLE || 'University Technology Festival').trim();
   const firstDate = parseFestivalFirstDate(process.env.SEED_FESTIVAL_FIRST_DATE || '2027-01-20');
@@ -142,7 +130,7 @@ async function seed() {
     throw new Error(`Seed data must cover Upcoming/Open/Closed with at least 7 published events: ${JSON.stringify(counts)}`);
   }
 
-  await mongoose.connect(mongoUri);
+  if (manageConnection) await mongoose.connect(mongoUri);
   try {
     await Promise.all([User.init(), Festival.init(), Event.init()]);
     const [existingUsers, existingEvents, existingFestival] = await Promise.all([
@@ -159,6 +147,17 @@ async function seed() {
       }
       await Promise.all([User.deleteMany({}), Event.deleteMany({}), Festival.deleteMany({})]);
       console.log('SEED_RESET=true: existing users, events and festival configuration deleted.');
+    }
+
+    const accounts = [
+      accountFromEnv('SEED_ADMIN', 'Festival Admin', 'admin'),
+      accountFromEnv('SEED_ORGANIZER1', 'Organizer One', 'organizer'),
+      accountFromEnv('SEED_ORGANIZER2', 'Organizer Two', 'organizer'),
+      accountFromEnv('SEED_JUDGE', 'Festival Judge', 'judge', { required: false }),
+    ].filter(Boolean);
+    const emails = accounts.map((a) => a.email);
+    if (new Set(emails).size !== emails.length) {
+      throw new Error('Seed account emails must all be different (emails are unique across roles).');
     }
 
     const createdUsers = [];
@@ -199,11 +198,36 @@ async function seed() {
     console.log(`Totals: ${JSON.stringify(counts)}`);
     console.log('Demo: sign in as Organizer One and try to Publish draft CP5 — it must be rejected by the same-fee overlap rule.');
   } finally {
-    await mongoose.disconnect();
+    if (manageConnection) await mongoose.disconnect();
   }
 }
 
-seed().catch((err) => {
-  console.error(`Seed failed: ${err.message}`);
-  process.exit(1);
-});
+/**
+ * Seed only when the database has no festival data yet. Used by the server
+ * when SEED_ON_START=true (first deploy); existing data is never overwritten,
+ * and no seed credentials are needed once data exists.
+ */
+async function seedIfEmpty() {
+  await Promise.all([User.init(), Festival.init(), Event.init()]);
+  const [users, events, festivals] = await Promise.all([
+    User.countDocuments(),
+    Event.countDocuments(),
+    Festival.countDocuments(),
+  ]);
+  if (users + events + festivals > 0) {
+    console.log('SEED_ON_START: festival data already exists, skipping seed.');
+    return false;
+  }
+  console.log('SEED_ON_START: empty database, seeding festival data...');
+  await seed({ manageConnection: false });
+  return true;
+}
+
+if (require.main === module) {
+  seed().catch((err) => {
+    console.error(`Seed failed: ${err.message}`);
+    process.exit(1);
+  });
+}
+
+module.exports = { seed, seedIfEmpty };
