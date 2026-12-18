@@ -200,3 +200,14 @@ git remote add origin https://github.com/<your-username>/<your-private-repo>.git
 git push -u origin main
 git rev-parse HEAD
 ```
+
+## Test Accounts
+
+Admin Email: admin@festival.test
+Admin Password: Admin@P32Festival
+
+Organizer 1 Email: org1@festival.test
+Organizer 1 Password: Org1@P32Festival
+
+Organizer 2 Email: org2@festival.test
+Organizer 2 Password: Org2@P32Festival
