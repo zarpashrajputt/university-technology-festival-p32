@@ -13,7 +13,7 @@ const {
   DIVISIONS,
 } = require('../utils/validation');
 const { serializeUser } = require('../utils/serialize');
-const { signToken, setAuthCookie, clearAuthCookie, requireAuth } = require('../middleware/auth');
+const { signToken, setAuthCookie, clearAuthCookie, requireAuth, revokeSessionToken } = require('../middleware/auth');
 
 const router = express.Router();
 const BCRYPT_ROUNDS = 12;
@@ -87,10 +87,16 @@ router.post(
   })
 );
 
-router.post('/logout', (req, res) => {
-  clearAuthCookie(res);
-  return res.json({ message: 'Signed out.' });
-});
+router.post(
+  '/logout',
+  asyncHandler(async (req, res) => {
+    // Invalidate the current session server-side (jti denylist), then
+    // clear the cookie. Replaying the old token now returns 401.
+    await revokeSessionToken(req);
+    clearAuthCookie(res);
+    return res.json({ message: 'Signed out.' });
+  })
+);
 
 /** Identity of the signed-in account. This is all a judge can access beyond public pages. */
 router.get(

@@ -1,7 +1,9 @@
 'use strict';
 
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const RevokedToken = require('../models/RevokedToken');
 const { config } = require('../config');
 const { unauthorized, forbidden } = require('../utils/errors');
 
@@ -10,6 +12,7 @@ const COOKIE_NAME = 'auth_token';
 function signToken(user) {
   if (!config.jwtSecret) throw new Error('JWT_SECRET is not configured.');
   return jwt.sign({ sub: String(user._id), role: user.role }, config.jwtSecret, {
+    jwtid: crypto.randomUUID(),
     expiresIn: config.jwtExpiresIn,
   });
 }
@@ -46,6 +49,12 @@ async function loadUserFromToken(req) {
   const token = extractToken(req);
   if (!token) return null;
   const payload = jwt.verify(token, config.jwtSecret);
+  // A logged-out session's jti is denylisted: replaying that exact token
+  // (cookie or Bearer) must fail even though its signature is still valid.
+  // Tokens issued before jti existed have no jti and are rejected too.
+  if (!payload.jti) return null;
+  const revoked = await RevokedToken.exists({ jti: payload.jti });
+  if (revoked) return null;
   // Role is re-read from the database on every request, so a token can
   // never grant more than the account currently holds.
   const user = await User.findById(payload.sub);
@@ -92,8 +101,33 @@ function requireRole(...roles) {
   };
 }
 
+/** Denylist the session token carried by this request, if any. */
+async function revokeSessionToken(req) {
+  const token = extractToken(req);
+  if (!token) return;
+  let payload;
+  try {
+    payload = jwt.verify(token, config.jwtSecret);
+  } catch {
+    return; // already invalid/expired: nothing to revoke
+  }
+  if (!payload.jti) return;
+  await RevokedToken.updateOne(
+    { jti: payload.jti },
+    {
+      $setOnInsert: {
+        jti: payload.jti,
+        user: payload.sub,
+        expiresAt: payload.exp ? new Date(payload.exp * 1000) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      },
+    },
+    { upsert: true }
+  );
+}
+
 module.exports = {
   COOKIE_NAME,
+  revokeSessionToken,
   signToken,
   setAuthCookie,
   clearAuthCookie,

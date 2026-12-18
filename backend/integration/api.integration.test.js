@@ -406,3 +406,36 @@ test('participant profile edits name/university only; admin user management', as
   const judges = await req('GET', '/api/admin/users?role=judge&search=judge', { cookie: cookies.admin });
   assert.equal(judges.json.total, 2);
 });
+
+test('logout invalidates the session server-side: old token replay is 401, new login works', async () => {
+  // Fresh dedicated session for the participant registered earlier.
+  const sessionA = await login('areeba@test.edu');
+  const sessionB = await login('areeba@test.edu');
+  assert.notEqual(sessionA, sessionB, 'each login must issue a distinct token (unique jti)');
+  assert.equal((await req('GET', '/api/auth/me', { cookie: sessionA })).status, 200);
+
+  const logout = await req('POST', '/api/auth/logout', { cookie: sessionA });
+  assert.equal(logout.status, 200);
+
+  // Replaying the exact old cookie must now be rejected...
+  assert.equal((await req('GET', '/api/auth/me', { cookie: sessionA })).status, 401);
+  // ...and so must replaying it as a Bearer token.
+  const rawToken = sessionA.split('=')[1];
+  const bearerReplay = await fetch(`${base}/api/auth/me`, {
+    headers: { authorization: `Bearer ${rawToken}` },
+  });
+  assert.equal(bearerReplay.status, 401);
+
+  // Only the logged-out session dies; the other session still works.
+  assert.equal((await req('GET', '/api/auth/me', { cookie: sessionB })).status, 200);
+
+  // A newly logged-in session works normally.
+  const sessionC = await login('areeba@test.edu');
+  const me = await req('GET', '/api/auth/me', { cookie: sessionC });
+  assert.equal(me.status, 200);
+  assert.equal(me.json.user.email, 'areeba@test.edu');
+
+  // Repeat logout with the already-revoked token is harmless (200, still 401 after).
+  assert.equal((await req('POST', '/api/auth/logout', { cookie: sessionA })).status, 200);
+  assert.equal((await req('GET', '/api/auth/me', { cookie: sessionA })).status, 401);
+});

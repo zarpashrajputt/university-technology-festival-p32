@@ -39,6 +39,7 @@ const Team = require('./models/Team');
 const Invitation = require('./models/Invitation');
 const Notification = require('./models/Notification');
 const Counter = require('./models/Counter');
+const RevokedToken = require('./models/RevokedToken');
 const { parseFestivalFirstDate, parseMinuteDateTime, formatPKT, DAY_MS } = require('./utils/time');
 const { normalizeEmail, validatePassword, validateEventWindow } = require('./utils/validation');
 const { countByState, computeState } = require('./domain/eventState');
@@ -152,7 +153,7 @@ async function seed({ manageConnection = true } = {}) {
             'Set SEED_RESET=true to delete all users, events and festival configuration and seed again.'
         );
       }
-      await Promise.all([User.deleteMany({}), Event.deleteMany({}), Festival.deleteMany({}), Entry.deleteMany({}), Team.deleteMany({}), Invitation.deleteMany({}), Notification.deleteMany({}), Counter.deleteMany({})]);
+      await Promise.all([User.deleteMany({}), Event.deleteMany({}), Festival.deleteMany({}), Entry.deleteMany({}), Team.deleteMany({}), Invitation.deleteMany({}), Notification.deleteMany({}), Counter.deleteMany({}), RevokedToken.deleteMany({})]);
       console.log('SEED_RESET=true: existing users, events and festival configuration deleted.');
     }
 
