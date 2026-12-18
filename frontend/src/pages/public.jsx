@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
-import { ErrorBox, EventSummary, StateBadge } from '../components';
+import { ErrorBox, EventSummary, StateBadge, SuccessBox } from '../components';
 
 /* View 1 — Home */
 export function HomePage() {
@@ -205,12 +205,19 @@ export function EventsPage() {
 /* View 3 — Event Details */
 export function EventDetailsPage() {
   const { code } = useParams();
+  const { user } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [actionError, setActionError] = useState(null);
+  const [success, setSuccess] = useState(null);
+  const [teamName, setTeamName] = useState('');
 
-  useEffect(() => {
-    api(`/api/events/${encodeURIComponent(code)}`).then(setData).catch(setError);
-  }, [code]);
+  const load = () => api(`/api/events/${encodeURIComponent(code)}`).then(setData).catch(setError);
+  useEffect(() => { load(); }, [code]); // eslint-disable-line
+  async function run(action, message) {
+    setActionError(null); setSuccess(null);
+    try { await action(); setSuccess(message); await load(); } catch (err) { setActionError(err); }
+  }
 
   if (error) {
     return (
@@ -277,9 +284,48 @@ export function EventDetailsPage() {
             <dt>Festival clock</dt>
             <dd>{festival.clockPKT}</dd>
           </div>
+          {event.vacancies !== undefined && (
+            <>
+              <div><dt>Occupancy</dt><dd>{event.occupancy} of {event.capacity}</dd></div>
+              <div><dt>Vacancies</dt><dd>{event.vacancies}</dd></div>
+              <div><dt>Waiting queue</dt><dd>{event.queueSize}</dd></div>
+              {event.myStatus && <div><dt>My status</dt><dd>{event.myStatus}</dd></div>}
+            </>
+          )}
         </dl>
+        <ErrorBox error={actionError} /><SuccessBox message={success} />
+        {user?.role === 'participant' && event.state === 'Open' && event.format === 'Workshop' && (!event.myStatus || event.myStatus === 'Not entered') && (
+          <div className="actions">
+            <button type="button" className="button" onClick={() => run(
+              () => api(`/api/participant/events/${event.code}/entry`, { method: 'POST' }),
+              event.vacancies > 0 ? 'Place requested.' : 'Joined the waiting list.')}>
+              {event.vacancies > 0 ? 'Request a place' : 'Join waiting list'}
+            </button>
+          </div>
+        )}
+        {user?.role === 'participant' && event.state === 'Open' && event.format === 'Competition' && !event.myTeamId && (
+          <form onSubmit={(e) => { e.preventDefault(); run(
+            () => api('/api/participant/teams', { method: 'POST', body: { eventCode: event.code, name: teamName } }),
+            'Team formed. Invite members from My Teams.'); }}>
+            <div className="field">
+              <label htmlFor="team-name">Team name</label>
+              <input id="team-name" required value={teamName} onChange={(e) => setTeamName(e.target.value)} placeholder="Team name" />
+            </div>
+            <button type="submit" className="button">Form a team</button>
+          </form>
+        )}
+        {user?.role === 'participant' && event.myTeamId && (
+          <div className="actions"><Link className="button" to="/my-teams">My team: {event.myTeamName}</Link></div>
+        )}
+        {user?.role === 'participant' && event.canWithdraw && event.myEntryId && (
+          <div className="actions">
+            <button type="button" className="button button-danger" onClick={() => run(
+              () => api(`/api/participant/entries/${event.myEntryId}/withdraw`, { method: 'POST', body: {} }),
+              'Entry withdrawn.')}>Withdraw my entry</button>
+          </div>
+        )}
         <div className="actions">
-          {event.state === 'Open' && (
+          {event.state === 'Open' && !user && (
             <Link className="button" to="/register">Register</Link>
           )}
           <Link className="button button-secondary" to="/events">Back to Events</Link>

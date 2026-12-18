@@ -12,6 +12,8 @@
  *   SEED_ORGANIZER1_EMAIL / SEED_ORGANIZER1_PASSWORD
  *   SEED_ORGANIZER2_EMAIL / SEED_ORGANIZER2_PASSWORD
  *   SEED_JUDGE_EMAIL / SEED_JUDGE_PASSWORD        (optional, both or neither)
+ *   SEED_PARTICIPANT_EMAIL / SEED_PARTICIPANT_PASSWORD (Task 2, optional)
+ *   SEED_PARTICIPANT_UNIVERSITY / SEED_PARTICIPANT_DIVISION (optional)
  * Optional: SEED_ADMIN_NAME, SEED_ORGANIZER1_NAME, SEED_ORGANIZER2_NAME,
  *           SEED_JUDGE_NAME, SEED_FESTIVAL_TITLE, SEED_FESTIVAL_FIRST_DATE,
  *           SEED_FESTIVAL_CLOCK, SEED_RESET=true
@@ -32,6 +34,11 @@ const mongoose = require('mongoose');
 const User = require('./models/User');
 const Festival = require('./models/Festival');
 const Event = require('./models/Event');
+const Entry = require('./models/Entry');
+const Team = require('./models/Team');
+const Invitation = require('./models/Invitation');
+const Notification = require('./models/Notification');
+const Counter = require('./models/Counter');
 const { parseFestivalFirstDate, parseMinuteDateTime, formatPKT, DAY_MS } = require('./utils/time');
 const { normalizeEmail, validatePassword, validateEventWindow } = require('./utils/validation');
 const { countByState, computeState } = require('./domain/eventState');
@@ -132,7 +139,7 @@ async function seed({ manageConnection = true } = {}) {
 
   if (manageConnection) await mongoose.connect(mongoUri);
   try {
-    await Promise.all([User.init(), Festival.init(), Event.init()]);
+    await Promise.all([User.init(), Festival.init(), Event.init(), Entry.init(), Team.init(), Invitation.init(), Notification.init(), Counter.init()]);
     const [existingUsers, existingEvents, existingFestival] = await Promise.all([
       User.countDocuments(),
       Event.countDocuments(),
@@ -145,7 +152,7 @@ async function seed({ manageConnection = true } = {}) {
             'Set SEED_RESET=true to delete all users, events and festival configuration and seed again.'
         );
       }
-      await Promise.all([User.deleteMany({}), Event.deleteMany({}), Festival.deleteMany({})]);
+      await Promise.all([User.deleteMany({}), Event.deleteMany({}), Festival.deleteMany({}), Entry.deleteMany({}), Team.deleteMany({}), Invitation.deleteMany({}), Notification.deleteMany({}), Counter.deleteMany({})]);
       console.log('SEED_RESET=true: existing users, events and festival configuration deleted.');
     }
 
@@ -154,6 +161,17 @@ async function seed({ manageConnection = true } = {}) {
       accountFromEnv('SEED_ORGANIZER1', 'Organizer One', 'organizer'),
       accountFromEnv('SEED_ORGANIZER2', 'Organizer Two', 'organizer'),
       accountFromEnv('SEED_JUDGE', 'Festival Judge', 'judge', { required: false }),
+      // Task 2: dedicated participant for submission (optional env, both or neither).
+      (() => {
+        const participant = accountFromEnv('SEED_PARTICIPANT', 'Festival Participant', 'participant', { required: false });
+        if (participant) {
+          participant.university = (process.env.SEED_PARTICIPANT_UNIVERSITY || 'University of Lahore').trim();
+          const division = (process.env.SEED_PARTICIPANT_DIVISION || 'A').trim().toUpperCase();
+          if (!['A', 'B', 'C'].includes(division)) throw new Error('SEED_PARTICIPANT_DIVISION must be A, B, or C.');
+          participant.division = division;
+        }
+        return participant;
+      })(),
     ].filter(Boolean);
     const emails = accounts.map((a) => a.email);
     if (new Set(emails).size !== emails.length) {
@@ -208,7 +226,7 @@ async function seed({ manageConnection = true } = {}) {
  * and no seed credentials are needed once data exists.
  */
 async function seedIfEmpty() {
-  await Promise.all([User.init(), Festival.init(), Event.init()]);
+  await Promise.all([User.init(), Festival.init(), Event.init(), Entry.init(), Team.init(), Invitation.init(), Notification.init(), Counter.init()]);
   const [users, events, festivals] = await Promise.all([
     User.countDocuments(),
     Event.countDocuments(),

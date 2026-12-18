@@ -27,7 +27,7 @@ function serializeFestival(festival) {
   };
 }
 
-function serializeEvent(event, festival) {
+function serializeEvent(event, festival, registration = null) {
   const organizer = event.organizer;
   const organizerName =
     organizer && typeof organizer === 'object' && 'name' in organizer ? organizer.name : null;
@@ -54,6 +54,12 @@ function serializeEvent(event, festival) {
     isRegistrationOpen: state === 'Open',
     organizer: { id: organizerId, name: organizerName },
     organizerName,
+    ...(registration ? {
+      occupancy: registration.occupancy, vacancies: registration.vacancies,
+      queueSize: registration.queueSize, myStatus: registration.myStatus,
+      myEntryId: registration.myEntryId, myTeamId: registration.myTeamId,
+      myTeamName: registration.myTeamName, canWithdraw: registration.canWithdraw,
+    } : {}),
   };
 }
 

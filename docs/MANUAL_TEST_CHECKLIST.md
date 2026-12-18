@@ -73,3 +73,33 @@ last, or re-seed afterwards (`SEED_RESET=true npm run seed` on a demo DB).
 - [ ] Live frontend and backend are HTTPS; `/api/health` on the backend returns ok.
 - [ ] Repo is private, pushed to `main`, and contains no `.env` or secrets (`git status` clean of them).
 - [ ] Clock restored to the seeded value before submission (re-seed demo DB if you advanced it).
+
+## Task 2 — entries, teams, waiting list, notifications
+
+Seeded open events for Task 2: WS2 (Workshop) and CP1 (Competition) are Open
+at the seed clock. Leave a workshop and a competition open for grading.
+
+- [ ] Participant requests a WS2 place — confirmed, My Entries shows ID,
+  roster, submitted/confirmed times, allowance drops from 4. **[auto]**
+- [ ] Fill a capacity-1 workshop; waiting requests from divisions B, C, A
+  queue as A, C, B (request sequence breaks same-minute ties). **[auto]**
+- [ ] Duplicate active entry for the same event is rejected, nothing changes. **[auto]**
+- [ ] Participant with 4 confirmations requesting an event with a vacancy is
+  declined; joining a full event's waiting list is allowed. **[auto]**
+- [ ] Blocked waiting entry keeps its position, is skipped for the next
+  eligible entry, and organizer view names every blocking member. **[auto]**
+- [ ] Withdrawal promotes across open events, smallest capacity first, then
+  event code; promotion keeps entry ID and submission time. **[auto]**
+- [ ] Team: form for CP1, invite by email, duplicate pending invite rejected,
+  accept expires other invitations for CP1, decline/revoke notify correctly. **[auto]**
+- [ ] Captain cannot leave before transferring leadership; members can leave
+  while unlocked; submit needs 3–5 accepted members, captain only. **[auto]**
+- [ ] Confirmed/waiting entry locks roster and expires pending invitations;
+  withdrawal unlocks; repeat withdrawal has no effect and sends no notice. **[auto]**
+- [ ] Owner withdrawal without a reason is rejected; with a reason the
+  entrants are notified with that reason. **[auto]**
+- [ ] Notifications: one dated notice per recipient per change, unread count
+  in nav, mark-as-read persists after refresh/sign-in. **[auto]**
+- [ ] Advance Clock across several closing times (do last): waiting entries
+  and invitations expire, waiting teams unlock, confirmations stand. **[auto]**
+- [ ] Simultaneous requests for the last place: exactly one confirmed. **[auto]**

@@ -33,9 +33,10 @@ export function OrganizerDashboardPage() {
           <h2>Recent events</h2>
           {data.recentEvents?.length ? (
             <div className="table-wrap"><table>
-              <thead><tr><th>Code</th><th>Title</th><th>Format</th><th>State</th></tr></thead>
+              <thead><tr><th>Code</th><th>Title</th><th>Format</th><th>State</th><th>Entries</th></tr></thead>
               <tbody>{data.recentEvents.map((e) => (
-                <tr key={e.code}><td>{e.code}</td><td><Link to={`/events/${e.code}`}>{e.title}</Link></td><td>{e.format}</td><td><StateBadge state={e.state} /></td></tr>
+                <tr key={e.code}><td>{e.code}</td><td><Link to={`/events/${e.code}`}>{e.title}</Link></td><td>{e.format}</td><td><StateBadge state={e.state} /></td>
+                <td><Link className="button button-secondary button-small" to={`/organizer/events#entries-${e.code}`}>View entries</Link></td></tr>
               ))}</tbody>
             </table></div>
           ) : <p className="muted">No events yet.</p>}
@@ -183,6 +184,55 @@ function EventForm({ initial, editing, locked = false, onSubmit, onCancel, busy 
   );
 }
 
+
+function EntriesInspection({ event }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
+  const [reason, setReason] = useState('');
+  const load = useCallback(() => api(`/api/organizer/events/${event.code}/entries`).then(setData).catch(setError), [event.code]);
+  useEffect(() => { load(); }, [load]);
+  async function withdraw(entry) {
+    setError(null); setSuccess(null);
+    try {
+      await api(`/api/organizer/events/${event.code}/entries/${entry.id}/withdraw`, { method: 'POST', body: { reason } });
+      setSuccess(`Entry withdrawn for ${event.code}.`); setReason(''); await load();
+    } catch (err) { setError(err); }
+  }
+  const row = (entry, extra) => (
+    <tr key={entry.id}>
+      <td>{extra || ''}</td><td>{entry.teamName || entry.roster[0]?.name}</td>
+      <td>{entry.roster.map((m) => `${m.name} (${m.division})`).join(', ')}</td>
+      <td>{entry.division}</td><td>{entry.statusLabel}</td>
+      <td>{entry.blocked ? `Blocked by ${entry.blockingMembers.map((m) => m.name).join(', ')}` : '—'}</td>
+      <td>{(entry.status === 'confirmed' || entry.status === 'waiting') && (
+        <button type="button" className="button button-danger button-small" onClick={() => withdraw(entry)}>Withdraw</button>)}</td>
+    </tr>
+  );
+  return (
+    <div id={`entries-${event.code}`}>
+      <h4>Entries inspection — {event.code}: capacity {event.capacity}, occupancy {data?.occupancy ?? event.occupancy ?? 0},
+        vacancies {data?.vacancies ?? event.vacancies ?? 0}, queue {data?.queueSize ?? event.queueSize ?? 0}</h4>
+      <ErrorBox error={error} /><SuccessBox message={success} />
+      <div className="field">
+        <label htmlFor={`reason-${event.code}`}>Withdrawal reason (required for owner withdrawal)</label>
+        <input id={`reason-${event.code}`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason" />
+      </div>
+      {data && (data.confirmed.length + data.waiting.length === 0
+        ? <p className="muted">No active entries.</p>
+        : (
+          <div className="table-wrap"><table>
+            <thead><tr><th>#</th><th>Entry</th><th>Roster</th><th>Division</th><th>Status</th><th>Blocking</th><th>Actions</th></tr></thead>
+            <tbody>
+              {data.confirmed.map((e) => row(e))}
+              {data.waiting.map((e) => row(e, e.queuePosition))}
+            </tbody>
+          </table></div>
+        ))}
+    </div>
+  );
+}
+
 /* View 9 — Manage Events */
 export function ManageEventsPage() {
   const [search, setSearch] = useState('');
@@ -203,6 +253,13 @@ export function ManageEventsPage() {
   useEffect(() => {
     load('').catch(setError);
   }, [load]);
+
+  // "View entries" links land on that event's inspection section.
+  useEffect(() => {
+    if (data && window.location.hash.startsWith('#entries-')) {
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    }
+  }, [data]);
 
   async function run(action, successMessage) {
     setError(null);
@@ -286,6 +343,7 @@ export function ManageEventsPage() {
             <tbody>{data.events.map((e) => (
               <tr key={e.code}><td>{e.code}</td><td>{e.title}</td><td>{e.format}</td><td><StateBadge state={e.state} /></td>
               <td><div className="row-actions">
+                <a className="button button-secondary button-small" href={`#entries-${e.code}`}>View entries</a>
                 <button type="button" className="button button-secondary button-small" onClick={() => { setEditingCode(e.code); setShowCreate(false); }}>Edit</button>
                 {e.publicationStatus === 'Draft' ? (
                   <button type="button" className="button button-small" disabled={busy || (data.festival.clock && new Date(e.openingAt) <= new Date(data.festival.clock))} title={data.festival.clock && new Date(e.openingAt) <= new Date(data.festival.clock) ? 'Opening time has passed, so this event can no longer be published.' : ''} onClick={() => run(() => api(`/api/organizer/events/${e.code}/publish`, { method: 'POST' }), `Event ${e.code} published.`)}>Publish</button>
@@ -334,6 +392,7 @@ export function ManageEventsPage() {
             </div>
           </dl>
 
+          <EntriesInspection event={event} />
           {editingCode === event.code ? (
             <EventForm
               initial={{

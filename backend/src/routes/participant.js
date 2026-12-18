@@ -9,6 +9,7 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 const { getFestival } = require('../services/festivalService');
 const { computeState } = require('../domain/eventState');
 const { compareCode } = require('../domain/sorting');
+const registrationService = require('../services/registrationService');
 
 const router = express.Router();
 
@@ -28,10 +29,15 @@ router.get(
     const openEvents = published
       .filter((event) => computeState(event, festival.clock) === 'Open')
       .sort((a, b) => a.closingAt.getTime() - b.closingAt.getTime() || compareCode(a, b));
+    const summaries = await registrationService.registrationSummaries(openEvents, req.user);
+    const mine = await registrationService.myEntries(req.user);
     return res.json({
       user: serializeUser(req.user),
       festival: serializeFestival(festival),
-      openEvents: openEvents.map((event) => serializeEvent(event, festival)),
+      openEvents: openEvents.map((event) => serializeEvent(event, festival, summaries.get(String(event._id)))),
+      confirmedCount: mine.confirmedCount,
+      remainingAllowance: mine.remainingAllowance,
+      unreadCount: await registrationService.unreadCount(req.user),
     });
   })
 );
@@ -65,5 +71,65 @@ router.patch(
     return res.json({ user: serializeUser(req.user) });
   })
 );
+
+
+/* ---- Task 2: entries, teams, invitations, notifications ---- */
+router.post('/events/:code/entry', asyncHandler(async (req, res) => {
+  const { entry } = await registrationService.requestWorkshopPlace(req.user, req.params.code);
+  return res.status(201).json({ entry });
+}));
+router.get('/entries', asyncHandler(async (req, res) => {
+  const result = await registrationService.myEntries(req.user);
+  return res.json({ ...result, festival: serializeFestival(result.festival) });
+}));
+router.post('/entries/:id/withdraw', asyncHandler(async (req, res) => {
+  const result = await registrationService.withdrawEntry(req.user, req.params.id, req.body || {});
+  return res.json(result);
+}));
+router.post('/teams', asyncHandler(async (req, res) => {
+  const result = await registrationService.formTeam(req.user, req.body);
+  return res.status(201).json(result);
+}));
+router.get('/teams', asyncHandler(async (req, res) => {
+  const result = await registrationService.listMyTeams(req.user);
+  return res.json({ teams: result.teams, festival: serializeFestival(result.festival) });
+}));
+router.post('/teams/:id/invite', asyncHandler(async (req, res) => {
+  return res.status(201).json(await registrationService.invite(req.user, req.params.id, req.body));
+}));
+router.post('/teams/:id/leave', asyncHandler(async (req, res) => {
+  return res.json(await registrationService.leaveTeam(req.user, req.params.id));
+}));
+router.post('/teams/:id/transfer', asyncHandler(async (req, res) => {
+  return res.json(await registrationService.transferCaptain(req.user, req.params.id, req.body));
+}));
+router.post('/teams/:id/submit', asyncHandler(async (req, res) => {
+  return res.status(201).json(await registrationService.submitTeamEntry(req.user, req.params.id));
+}));
+router.get('/invitations', asyncHandler(async (req, res) => {
+  const result = await registrationService.listInvitations(req.user);
+  return res.json({ received: result.received, sent: result.sent, festival: serializeFestival(result.festival) });
+}));
+router.post('/invitations/:id/accept', asyncHandler(async (req, res) => {
+  return res.json(await registrationService.respondInvitation(req.user, req.params.id, true));
+}));
+router.post('/invitations/:id/decline', asyncHandler(async (req, res) => {
+  return res.json(await registrationService.respondInvitation(req.user, req.params.id, false));
+}));
+router.post('/invitations/:id/revoke', asyncHandler(async (req, res) => {
+  return res.json(await registrationService.revokeInvitation(req.user, req.params.id));
+}));
+router.get('/notifications', asyncHandler(async (req, res) => {
+  return res.json(await registrationService.listNotifications(req.user));
+}));
+router.get('/notifications/unread-count', asyncHandler(async (req, res) => {
+  return res.json({ unreadCount: await registrationService.unreadCount(req.user) });
+}));
+router.post('/notifications/read-all', asyncHandler(async (req, res) => {
+  return res.json(await registrationService.markAllNotificationsRead(req.user));
+}));
+router.post('/notifications/:id/read', asyncHandler(async (req, res) => {
+  return res.json(await registrationService.markNotificationRead(req.user, req.params.id));
+}));
 
 module.exports = router;

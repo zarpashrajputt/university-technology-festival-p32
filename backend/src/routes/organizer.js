@@ -8,6 +8,7 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 const { getFestival } = require('../services/festivalService');
 const eventService = require('../services/eventService');
 const { countByState } = require('../domain/eventState');
+const registrationService = require('../services/registrationService');
 
 const router = express.Router();
 
@@ -36,9 +37,10 @@ router.get(
   '/events',
   asyncHandler(async (req, res) => {
     const { festival, events } = await eventService.listOwnEvents(req.user, req.query);
+    const summaries = await registrationService.registrationSummaries(events, null);
     return res.json({
       festival: serializeFestival(festival),
-      events: events.map((event) => serializeEvent(event, festival)),
+      events: events.map((event) => serializeEvent(event, festival, summaries.get(String(event._id)))),
       total: events.length,
     });
   })
@@ -87,5 +89,22 @@ router.post(
     });
   })
 );
+
+
+/* Task 2: inspect own event entries/queue; owner withdrawal with reason. */
+router.get('/events/:code/entries', asyncHandler(async (req, res) => {
+  const result = await registrationService.organizerEventEntries(req.user, req.params.code);
+  const summaries = await registrationService.registrationSummaries([result.event], null);
+  return res.json({
+    festival: serializeFestival(result.festival),
+    event: serializeEvent(result.event, result.festival, summaries.get(String(result.event._id))),
+    capacity: result.capacity, occupancy: result.occupancy,
+    vacancies: result.vacancies, queueSize: result.queueSize,
+    confirmed: result.confirmed, waiting: result.waiting, history: result.history,
+  });
+}));
+router.post('/events/:code/entries/:id/withdraw', asyncHandler(async (req, res) => {
+  return res.json(await registrationService.withdrawEntry(req.user, req.params.id, req.body || {}));
+}));
 
 module.exports = router;

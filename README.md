@@ -49,7 +49,20 @@ university-technology-festival-p32/
         └── pages/                # public, authPages, participant, organizer, admin
 ```
 
-## The 11 views
+## Task 2 additions
+
+Entries (workshop individual, competition team of 3–5), 4-confirmation
+allowance, waiting list ordered division A → C → B then request sequence,
+blocked claims keep position, cross-event promotion (smallest capacity,
+then code), teams/invitations, notifications with persistent read status,
+and clock-advance expiry. Participant views: My Entries `/my-entries`,
+My Teams `/my-teams`, Invitations `/invitations`, Notifications
+`/notifications`. Organizers inspect entries/queue/blockers and withdraw
+with a reason from Manage Events. Seed a dedicated participant with
+`SEED_PARTICIPANT_EMAIL` / `SEED_PARTICIPANT_PASSWORD` (see
+`backend/.env.example`); credentials stay out of GitHub.
+
+## The 11 views (Task 1, plus Task 2 participant views above)
 
 | # | View | Route | Who |
 | --- | --- | --- | --- |

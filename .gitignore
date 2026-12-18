@@ -28,3 +28,6 @@ coverage/
 *.sqlite
 *.db
 uploads/
+
+# Local preview screenshots (Task 2 audit, not for repo)
+preview-task2/

@@ -5,6 +5,7 @@ import { RegisterPage, SignInPage } from './pages/authPages';
 import { MyProfilePage, ParticipantDashboardPage } from './pages/participant';
 import { ManageEventsPage, OrganizerDashboardPage } from './pages/organizer';
 import { AdminDashboardPage, UsersPage } from './pages/admin';
+import { InvitationsPage, MyEntriesPage, MyTeamsPage, NotificationsPage } from './pages/registration';
 
 function NotFoundPage() {
   return (
@@ -48,6 +49,9 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        {[['/my-entries', MyEntriesPage], ['/my-teams', MyTeamsPage], ['/invitations', InvitationsPage], ['/notifications', NotificationsPage]].map(([path, Page]) => (
+          <Route key={path} path={path} element={<ProtectedRoute roles={['participant']}><Page /></ProtectedRoute>} />
+        ))}
         <Route
           path="/organizer"
           element={

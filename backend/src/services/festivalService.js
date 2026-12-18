@@ -95,6 +95,8 @@ async function configureFestival(body) {
       }
 
       await existing.save({ session });
+      const { expireClosedRegistrations } = require('./registrationService');
+      await expireClosedRegistrations(session, existing.clock);
       return existing;
     })
   );
@@ -119,6 +121,10 @@ async function advanceClock(body) {
       }
       festival.clock = newClock;
       await festival.save({ session });
+      // Task 2: every closing time crossed expires waiting entries and
+      // outstanding invitations and unlocks waiting teams.
+      const { expireClosedRegistrations } = require('./registrationService');
+      await expireClosedRegistrations(session, newClock);
       return festival;
     })
   );

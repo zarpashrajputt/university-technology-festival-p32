@@ -44,7 +44,12 @@ export function ParticipantDashboardPage() {
               </div>
             </dl>
             <p>
-              <Link to="/profile">My Profile</Link>
+              <strong>Confirmed entries:</strong> {data.confirmedCount} · <strong>Remaining allowance:</strong> {data.remainingAllowance}
+              {data.unreadCount > 0 ? <> · <Link to="/notifications">{data.unreadCount} unread notifications</Link></> : null}
+            </p>
+            <p>
+              <Link to="/my-entries">My Entries</Link> · <Link to="/my-teams">My Teams</Link> ·
+              <Link to="/invitations"> Invitations</Link> · <Link to="/profile">My Profile</Link>
             </p>
           </section>
 
