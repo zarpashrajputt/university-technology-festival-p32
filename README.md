@@ -224,3 +224,6 @@ Organizer 1 Password: Org1@P32Festival
 
 Organizer 2 Email: org2@festival.test
 Organizer 2 Password: Org2@P32Festival
+
+Participant Email: participant@festival.test
+Participant Password: Participant@P32Festival
